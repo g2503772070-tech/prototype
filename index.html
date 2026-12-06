@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 1: Is it a SET?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F6F5F1; font-family: Inter, system-ui, sans-serif; color: #1C1B22; }
+  button { font-family: inherit; cursor: pointer; }
+  button:hover { filter: brightness(0.96); }
+  button:focus-visible { outline: 3px solid #F0A43A; outline-offset: 2px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E1D9; }
+  .level-tag { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5B5966; }
+  .level-name { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
+  .progress { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 190px; }
+  .progress-label { font-size: 14px; font-weight: 500; color: #5B5966; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 22px; height: 8px; border-radius: 4px; background: #E4E1D9; }
+  .dot.done { background: #2848A8; }
+  .dot.current { background: #FFFFFF; box-shadow: inset 0 0 0 2px #2848A8; }
+  .dot.streak { background: #1E7A3C; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 36px 24px 48px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
+  h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.15; }
+  .sub { margin: 8px 0 0; max-width: 620px; font-size: 16px; line-height: 1.5; color: #5B5966; }
+  .stack { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .cards { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+  .card { width: 140px; height: 200px; background: #FFFFFF; border-radius: 14px; border: 3px solid #DDD9CF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 1px 3px rgba(28,27,34,.10); }
+  .card.right { border-color: #1E7A3C; }
+  .card.wrong { border-color: #B3261E; }
+
+  .btn { min-height: 52px; padding: 0 28px; border: 0; border-radius: 12px; background: #2848A8; color: #FFFFFF; font-size: 17px; font-weight: 600; }
+  .btn-secondary { min-height: 52px; padding: 0 22px; border: 1px solid #D5D1C7; border-radius: 12px; background: #FFFFFF; color: #1C1B22; font-size: 16px; font-weight: 500; }
+  .btn-link { min-height: 52px; padding: 0 20px; border: 0; background: transparent; color: #2848A8; font-size: 15px; font-weight: 500; text-decoration: underline; }
+  .btn-answer { min-width: 200px; min-height: 60px; border-radius: 14px; font-size: 19px; font-weight: 600; }
+  .btn-answer.primary { border: 0; background: #2848A8; color: #FFFFFF; }
+  .btn-answer.outline { border: 2px solid #2848A8; background: #FFFFFF; color: #2848A8; }
+  .btn-hint { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px dashed #B9B4A8; border-radius: 10px; background: transparent; color: #5B5966; font-size: 15px; font-weight: 500; }
+  .exit-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #D5D1C7; border-radius: 10px; background: #FFFFFF; color: #1C1B22; font-size: 15px; font-weight: 500; }
+
+  .box { max-width: 640px; padding: 18px 22px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E4E1D9; text-align: left; font-size: 16px; line-height: 1.55; }
+  .hint { max-width: 560px; padding: 12px 18px; border-radius: 12px; background: #FFF4E0; color: #6B4205; font-size: 15px; line-height: 1.5; }
+  .panel { width: 100%; max-width: 620px; padding: 16px 20px; border-radius: 14px; text-align: left; }
+  .panel.error { background: #FCE8E6; color: #8C1D18; }
+  .panel.success { background: #E6F4EA; color: #155D2E; max-width: 680px; }
+  .panel-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+  .panel p { margin: 8px 0 0; font-size: 16px; line-height: 1.5; }
+  .banner-ok { padding: 12px 20px; border-radius: 12px; background: #E6F4EA; color: #155D2E; font-size: 17px; font-weight: 600; }
+
+  .table { width: 100%; max-width: 620px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E4E1D9; overflow: hidden; text-align: left; }
+  .ex-row { display: grid; grid-template-columns: 110px minmax(0,1fr) 170px; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-bottom: 1px solid #EFECE5; }
+  .ex-row:last-child { border-bottom: 0; }
+  .ex-row.pending { background: #FAF9F6; color: #A19D93; }
+  .ex-row.newest { background: #F1F5FE; }
+  .ex-row .label { font-weight: 600; }
+  .ex-row .vals { color: #5B5966; }
+  .ex-row.pending .vals { color: #A19D93; }
+  .ex-row .res { font-weight: 600; color: #1E7A3C; }
+
+  .explain { max-width: 680px; }
+  .exp-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid #EFECE5; }
+  .exp-row:last-child { border-bottom: 0; }
+  .exp-row .label { width: 80px; font-weight: 600; }
+  .exp-row .vals { flex: 1 1 150px; color: #5B5966; font-size: 14px; }
+  .opts { display: flex; gap: 6px; }
+  .opt { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; border: 1px solid #D5D1C7; background: #FFFFFF; color: #1C1B22; }
+  .opt.picked { border-color: #2848A8; background: #2848A8; color: #FFFFFF; }
+  .opt.correct { border-color: #1E7A3C; background: #1E7A3C; color: #FFFFFF; }
+  .opt.incorrect { border-color: #B3261E; background: #FCE8E6; color: #8C1D18; text-decoration: line-through; }
+  .exp-row .result { width: 150px; font-size: 14px; font-weight: 600; }
+  .result.ok { color: #1E7A3C; }
+  .result.no { color: #B3261E; }
+  .err-text { font-size: 14px; color: #B3261E; }
+  .muted { font-size: 15px; color: #5B5966; }
+
+  .toast { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px; background: #E9EEFB; color: #1B3480; font-size: 14px; }
+  .toast button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #1B3480; font-weight: 600; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(28,27,34,.45); display: flex; align-items: flex-start; justify-content: center; padding-top: 160px; }
+  .dialog { width: 420px; max-width: 90%; padding: 24px; border-radius: 16px; background: #FFFFFF; text-align: left; box-shadow: 0 12px 32px rgba(0,0,0,.2); }
+  .dialog h2 { margin: 0 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 22px; }
+  .dialog p { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: #5B5966; }
+  .dialog .actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .dialog .keep { min-height: 44px; padding: 0 18px; border: 1px solid #D5D1C7; border-radius: 10px; background: #FFFFFF; color: #1C1B22; font-size: 15px; font-weight: 500; }
+  .dialog .leave { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #B3261E; color: #FFFFFF; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Stripe patterns for "striped" cards, one per card color -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="stripe0" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#FFFFFF"/><rect width="2.5" height="7" fill="#D1263B"/></pattern>
+  <pattern id="stripe1" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#FFFFFF"/><rect width="2.5" height="7" fill="#1E8A3E"/></pattern>
+  <pattern id="stripe2" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#FFFFFF"/><rect width="2.5" height="7" fill="#6B2FA0"/></pattern>
+</defs></svg>
+
+<div id="app"></div>
+
+<script>
+/* ---------- Data ---------- */
+// A card is {c: color, s: shape, n: number, f: shading}, each 0–2.
+const COLORS = ['#D1263B', '#1E8A3E', '#6B2FA0'];
+const ATTRS = [
+  { k: 'c', label: 'Color',   names: ['red', 'green', 'purple'] },
+  { k: 's', label: 'Shape',   names: ['diamond', 'oval', 'squiggle'] },
+  { k: 'n', label: 'Number',  names: ['one', 'two', 'three'] },
+  { k: 'f', label: 'Shading', names: ['solid', 'striped', 'outlined'] }
+];
+const KIND = { same: 'All same', diff: 'All different', two: '2 same + 1 different' };
+
+const INTRO = [{c:0,s:0,n:1,f:0}, {c:1,s:0,n:1,f:0}, {c:2,s:0,n:1,f:0}];   // only color varies
+const EXAMPLE = [{c:0,s:1,n:0,f:1}, {c:1,s:1,n:1,f:1}, {c:2,s:1,n:2,f:1}]; // color + number vary
+const PRACTICE = [
+  [{c:2,s:2,n:0,f:0}, {c:2,s:2,n:1,f:0}, {c:2,s:2,n:2,f:1}], // Q1: 2 vary, NOT a SET (shading)
+  [{c:0,s:1,n:0,f:2}, {c:1,s:1,n:1,f:2}, {c:2,s:1,n:2,f:2}], // Q2: 2 vary, SET
+  [{c:0,s:0,n:0,f:0}, {c:1,s:1,n:1,f:1}, {c:2,s:2,n:2,f:2}], // Q3: 4 vary, SET
+  [{c:0,s:0,n:0,f:1}, {c:1,s:2,n:1,f:1}, {c:0,s:1,n:2,f:1}], // Q4: 3 vary, NOT a SET (color)
+  [{c:1,s:2,n:2,f:0}, {c:2,s:0,n:1,f:2}, {c:0,s:1,n:0,f:1}]  // Q5: 4 vary, SET
+];
+
+/* ---------- State ---------- */
+function freshState() {
+  return { screen: 'intro', exStep: 0, returnTo: null, qi: 0, answer: null, correct: null,
+           picks: {}, checked: false, pickErr: false, hint: false,
+           streak: 0, misses: 0, mq: null, firstTry: 0, mAnswered: 0, mCorrect: 0,
+           exit: false, toast: false };
+}
+let S = freshState();
+function setState(patch) { Object.assign(S, patch); render(); }
+
+/* ---------- Game logic ---------- */
+// For each attribute: 'same', 'diff' or 'two' (2 same + 1 different), plus the odd card's index.
+function analyze(cards) {
+  return ATTRS.map(a => {
+    const v = cards.map(x => x[a.k]);
+    const d = new Set(v).size;
+    const kind = d === 1 ? 'same' : d === 3 ? 'diff' : 'two';
+    const odd = kind === 'two' ? v.findIndex(x => v.filter(y => y === x).length === 1) : -1;
+    const list = v.map(i => a.names[i]);
+    return { k: a.k, label: a.label, kind, odd, list, values: list.join(' · ') };
+  });
+}
+const isValidSet = an => an.every(x => x.kind !== 'two');
+
+// Random mastery question: ~50% real SETs, ~50% "traps" that fail on exactly one attribute.
+function genQuestion() {
+  const K = ['c', 's', 'n', 'f'];
+  const r = () => Math.floor(Math.random() * 3);
+  const rand = () => ({ c: r(), s: r(), n: r(), f: r() });
+  const eq = (x, y) => K.every(k => x[k] === y[k]);
+  const a = rand(); let b = rand();
+  while (eq(a, b)) b = rand();
+  let t = {}; K.forEach(k => { t[k] = (6 - a[k] - b[k]) % 3; }); // the card that completes the SET
+  if (Math.random() < 0.5) {
+    for (let i = 0; i < 20; i++) {
+      const k = K[Math.floor(Math.random() * 4)];
+      const t2 = { ...t };
+      t2[k] = a[k] !== b[k] ? a[k] : (a[k] + 1) % 3;   // make this attribute "2 + 1"
+      if (!eq(t2, a) && !eq(t2, b)) { t = t2; break; }
+    }
+  }
+  const arr = [a, b, t];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+function currentCards() {
+  if (S.screen === 'practice') return PRACTICE[S.qi];
+  if (S.screen === 'mastery') return S.mq;
+  if (S.screen === 'example') return EXAMPLE;
+  if (S.screen === 'intro') return INTRO;
+  return null;
+}
+
+/* ---------- Actions ---------- */
+const actions = {
+  openExit:    () => setState({ exit: true }),
+  closeExit:   () => setState({ exit: false }),
+  confirmExit: () => { S = freshState(); render(); },
+  closeToast:  () => setState({ toast: false }),
+  goExample:   () => setState({ screen: 'example', exStep: 0, returnTo: null }),
+  skipToPractice: () => setState({ screen: 'practice', qi: 0, answer: null, correct: null, picks: {}, checked: false, hint: false }),
+  exPrimary: () => {
+    if (S.exStep < 4) setState({ exStep: S.exStep + 1 });
+    else if (S.returnTo === 'mastery') setState({ screen: 'mastery', mq: genQuestion(), answer: null, correct: null, returnTo: null, misses: 0 });
+    else actions.skipToPractice();
+  },
+  exBack: () => {
+    if (S.exStep > 0) setState({ exStep: S.exStep - 1 });
+    else if (S.returnTo === 'mastery') setState({ screen: 'mastery', mq: genQuestion(), answer: null, correct: null, returnTo: null });
+    else setState({ screen: 'intro' });
+  },
+  toggleHint: () => setState({ hint: !S.hint }),
+  answer: (choice) => {
+    if (S.answer !== null) return;
+    const ok = (choice === 'set') === isValidSet(analyze(currentCards()));
+    const p = { answer: choice, correct: ok, hint: false };
+    if (S.screen === 'practice' && ok) p.firstTry = S.firstTry + 1;
+    if (S.screen === 'mastery') {
+      p.mAnswered = S.mAnswered + 1;
+      if (ok) { p.streak = S.streak + 1; p.mCorrect = S.mCorrect + 1; }
+      else { p.streak = 0; p.misses = S.misses + 1; }
+    }
+    setState(p);
+  },
+  pick: (k, v) => {
+    if (S.checked) return;
+    setState({ picks: { ...S.picks, [k]: v }, pickErr: false });
+  },
+  explainPrimary: () => {
+    if (!S.checked) {
+      const all = ATTRS.every(a => S.picks[a.k]);
+      setState(all ? { checked: true, pickErr: false } : { pickErr: true });
+    } else actions.nextQuestion();
+  },
+  nextQuestion: () => {
+    if (S.screen === 'practice') {
+      if (S.qi < 4) setState({ qi: S.qi + 1, answer: null, correct: null, picks: {}, checked: false, pickErr: false, hint: false });
+      else setState({ screen: 'practiceDone', answer: null, correct: null, picks: {}, checked: false });
+    } else if (S.screen === 'mastery') {
+      if (S.correct && S.streak >= 5) setState({ screen: 'done', answer: null });
+      else setState({ mq: genQuestion(), answer: null, correct: null });
+    }
+  },
+  reviewExample: () => setState({ screen: 'example', exStep: 0, returnTo: 'mastery', answer: null, correct: null }),
+  startMastery: () => setState({ screen: 'mastery', mq: genQuestion(), answer: null, correct: null, streak: 0, misses: 0 }),
+  replay: () => { S = freshState(); render(); },
+  nextLevel: () => setState({ toast: true })
+};
+
+/* ---------- Rendering ---------- */
+const ICON = {
+  back:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  bulb:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+  x:     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>',
+  circleCheck: '<svg width="34" height="34" viewBox="0 0 24 24" fill="#E6F4EA" stroke="#1E7A3C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+  trophy: '<svg width="88" height="88" viewBox="0 0 24 24" fill="none" stroke="#C07A12" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Trophy"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>'
+};
+
+function symbolSVG(card) {
+  const col = COLORS[card.c];
+  const fill = card.f === 0 ? col : card.f === 1 ? `url(#stripe${card.c})` : '#FFFFFF';
+  const a = `fill="${fill}" stroke="${col}" stroke-width="4" stroke-linejoin="round"`;
+  const shape = [
+    `<path d="M6 25 L50 5 L94 25 L50 45 Z" ${a}/>`,
+    `<rect x="6" y="8" width="88" height="34" rx="17" ${a}/>`,
+    `<path d="M10 32 C14 8 38 6 52 18 C62 26 72 12 86 10 C98 8 96 30 86 38 C74 48 60 30 46 34 C32 38 18 50 10 32 Z" ${a}/>`
+  ][card.s];
+  return `<svg width="96" height="48" viewBox="0 0 100 50" aria-hidden="true">${shape}</svg>`;
+}
+
+function cardHTML(card, ringClass) {
+  const name = `${ATTRS[2].names[card.n]} ${ATTRS[0].names[card.c]} ${ATTRS[3].names[card.f]} ${ATTRS[1].names[card.s]}${card.n > 0 ? 's' : ''}`;
+  let syms = '';
+  for (let i = 0; i <= card.n; i++) syms += symbolSVG(card);
+  return `<div class="card ${ringClass}" role="img" aria-label="${name}">${syms}</div>`;
+}
+
+function render() {
+  const scr = S.screen;
+  const isQuestion = scr === 'practice' || scr === 'mastery';
+  const cards = currentCards();
+  const an = cards ? analyze(cards) : [];
+  const valid = isValidSet(an);
+  const answered = S.answer !== null;
+  const firstBad = an.find(x => x.kind === 'two');
+
+  // Card borders: green when right, red on the odd card when wrong
+  const rings = ['', '', ''];
+  if (isQuestion && answered && S.correct) rings.fill('right');
+  if (isQuestion && answered && !S.correct && firstBad) rings[firstBad.odd] = 'wrong';
+
+  // Header progress
+  const progressLabel = {
+    intro: 'Step 1 · The rule', example: 'Step 2 · Worked example',
+    practice: `Practice · question ${S.qi + 1} of 5`, practiceDone: 'Practice complete',
+    mastery: `Mastery check · ${S.streak} of 5 in a row`, done: 'Level complete'
+  }[scr];
+  const dots = [0,1,2,3,4].map(i => {
+    let c = '';
+    if (scr === 'practice') c = i < S.qi ? 'done' : i === S.qi ? 'current' : '';
+    if (scr === 'practiceDone') c = 'done';
+    if (scr === 'mastery' && i < S.streak) c = 'streak';
+    if (scr === 'done') c = 'streak';
+    return `<span class="dot ${c}"></span>`;
+  }).join('');
+
+  // Headings
+  const headings = {
+    intro: ['Is it a SET?', 'Three cards make a SET when every attribute passes one simple test.'],
+    example: ['Worked example', 'Check one attribute at a time. Each must be all the same or all different.'],
+    practice: ['Is it a SET?', S.qi < 2 ? 'Check each attribute: all the same or all different?' : 'All four attributes can change now. Hint is off.'],
+    mastery: ['Is it a SET?', 'No hints. Get 5 in a row to finish the level.'],
+    practiceDone: ['Practice complete', '']
+  };
+
+  let h = `
+  <header>
+    <button class="exit-btn" data-a="openExit">${ICON.back}Exit level</button>
+    <div style="text-align:center"><div class="level-tag">Level 1 · Beginner</div><div class="level-name">Is it a SET?</div></div>
+    <div class="progress"><div class="progress-label">${progressLabel}</div><div class="dots" aria-hidden="true">${dots}</div></div>
+  </header>
+  <main>`;
+
+  if (S.toast) h += `<div class="toast" role="status">Level 2 (Find the third card) is outside this prototype.<button data-a="closeToast">Dismiss</button></div>`;
+
+  if (headings[scr]) {
+    const [t, sub] = headings[scr];
+    h += `<div><h1>${t}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+  }
+
+  if (cards && scr !== 'practiceDone' && scr !== 'done') {
+    h += `<div class="cards">${cards.map((c, i) => cardHTML(c, rings[i])).join('')}</div>`;
+  }
+
+  /* S1 Rule intro */
+  if (scr === 'intro') {
+    h += `<div class="stack">
+      <div class="box"><strong>The rule:</strong> look at one attribute at a time — color, shape, number, shading. Each one must be <strong>all the same</strong> or <strong>all different</strong>.<br>Here only color changes (red, green, purple). Shape, number and shading are all the same. So this is a SET.</div>
+      <div class="row">
+        <button class="btn" data-a="goExample">Next: see how to check</button>
+        <button class="btn-link" data-a="skipToPractice">I know the rule — skip to practice</button>
+      </div></div>`;
+  }
+
+  /* S2 Worked example */
+  if (scr === 'example') {
+    const rows = an.map((row, i) => {
+      const shown = i < S.exStep;
+      const cls = !shown ? 'pending' : i === S.exStep - 1 ? 'newest' : '';
+      return `<div class="ex-row ${cls}"><span class="label">${row.label}</span><span class="vals">${shown ? row.values : 'Not checked yet'}</span><span class="res">${shown ? KIND[row.kind] + ' ✓' : ''}</span></div>`;
+    }).join('');
+    const label = S.exStep < 4 ? `Check next attribute (${S.exStep + 1} of 4)` : (S.returnTo === 'mastery' ? 'Back to mastery check' : 'Start practice');
+    h += `<div class="stack">
+      <div class="table">${rows}</div>
+      ${S.exStep >= 4 ? '<div class="banner-ok">4 of 4 attributes pass — this is a SET.</div>' : ''}
+      <div class="row"><button class="btn-secondary" data-a="exBack">Back</button><button class="btn" data-a="exPrimary">${label}</button></div>
+    </div>`;
+  }
+
+  /* S3–S5, S7 Question screens */
+  if (isQuestion) {
+    h += `<div class="stack">`;
+    if (!answered) {
+      h += `<div class="row">
+        <button class="btn-answer primary" data-a="answer" data-v="set">SET</button>
+        <button class="btn-answer outline" data-a="answer" data-v="not">Not a SET</button>
+      </div>`;
+      if (scr === 'practice' && S.qi < 2) {
+        h += `<button class="btn-hint" data-a="toggleHint" aria-expanded="${S.hint}">${ICON.bulb}${S.hint ? 'Hide hint' : 'Show hint'}</button>`;
+        if (S.hint) h += `<div class="hint">Go attribute by attribute: color → shape → number → shading. If any one is “2 the same + 1 different”, it is not a SET.</div>`;
+      }
+    }
+
+    const lastPractice = S.qi === 4;
+    const nextLabel = scr === 'practice' ? (lastPractice ? 'Finish practice' : 'Next question') : (S.correct && S.streak >= 5 ? 'Finish level' : 'Next question');
+
+    /* S4 Incorrect feedback */
+    if (answered && !S.correct) {
+      let title, body;
+      if (valid) {
+        title = 'Not quite — this one IS a SET.';
+        body = 'Every attribute passes: ' + an.map(x => `${x.label.toLowerCase()} ${x.kind === 'same' ? 'all the same' : 'all different'}`).join(', ') + '.';
+      } else {
+        title = 'Not quite — this is not a SET.';
+        body = `${firstBad.label} is ${firstBad.list.join(', ')}: 2 the same and 1 different. One failing attribute is enough to break a SET.`;
+      }
+      h += `<div class="panel error" role="alert"><div class="panel-title">${ICON.x}${title}</div><p>${body}</p>
+        ${scr === 'mastery' ? '<p style="font-size:14px;font-weight:600">Streak reset to 0 of 5.</p>' : ''}</div>
+        <div class="row">
+          ${scr === 'mastery' && S.misses >= 3 ? '<button class="btn-secondary" data-a="reviewExample">Review the worked example</button>' : ''}
+          <button class="btn" data-a="nextQuestion">${nextLabel}</button>
+        </div>`;
+    }
+
+    /* S5 Correct → explain why (practice only) */
+    if (scr === 'practice' && answered && S.correct) {
+      const rows = an.map(row => {
+        const picked = S.picks[row.k];
+        const opts = [['same', 'All same'], ['diff', 'All different'], ['two', '2 + 1']].map(([v, l]) => {
+          let cls = '';
+          if (!S.checked && picked === v) cls = 'picked';
+          if (S.checked && v === row.kind) cls = 'correct';
+          if (S.checked && picked === v && v !== row.kind) cls = 'incorrect';
+          return `<button class="opt ${cls}" data-a="pick" data-k="${row.k}" data-v="${v}" aria-pressed="${picked === v}">${l}</button>`;
+        }).join('');
+        let result = '';
+        if (S.checked) result = picked === row.kind ? '<span class="result ok">Right</span>' : `<span class="result no">It is: ${KIND[row.kind]}</span>`;
+        return `<div class="exp-row"><span class="label">${row.label}</span><span class="vals">${row.values}</span>
+          <div class="opts" role="group" aria-label="${row.label}">${opts}</div><span class="result">${result}</span></div>`;
+      }).join('');
+      const nRight = an.filter(row => S.picks[row.k] === row.kind).length;
+      h += `<div class="panel success"><div class="panel-title">${ICON.check}Correct! Now tell us why.</div>
+          <p style="font-size:15px">Pick one for each attribute. Explaining it helps the rule stick.</p></div>
+        <div class="table explain">${rows}</div>
+        ${S.pickErr ? '<div class="err-text" role="alert">Pick one option for every attribute first.</div>' : ''}
+        ${S.checked ? `<div class="muted">You explained ${nRight} of 4 attributes correctly.</div>` : ''}
+        <button class="btn" data-a="explainPrimary">${!S.checked ? 'Check my reasons' : nextLabel}</button>`;
+    }
+
+    /* S7 Mastery — correct */
+    if (scr === 'mastery' && answered && S.correct) {
+      h += `<div class="banner-ok" role="status" style="font-size:18px">Correct! Streak: ${S.streak} of 5</div>
+        <button class="btn" data-a="nextQuestion">${nextLabel}</button>`;
+    }
+    h += `</div>`;
+  }
+
+  /* S6 Practice complete */
+  if (scr === 'practiceDone') {
+    h += `<div class="stack" style="max-width:560px">
+      <div class="box">You got <strong>${S.firstTry} of 5</strong> right on the first try.<br>Next is the mastery check: answer <strong>5 in a row</strong> correctly. No hints. A wrong answer resets the streak.</div>
+      <button class="btn" data-a="startMastery">Start mastery check</button></div>`;
+  }
+
+  /* S8 Level complete */
+  if (scr === 'done') {
+    h += `<div class="stack" style="padding-top:20px">
+      ${ICON.trophy}
+      <h1 style="font-size:40px">Skill mastered!</h1>
+      <p class="sub" style="margin:0;font-size:17px">You can tell whether three cards form a SET.</p>
+      <div style="display:flex;gap:6px" aria-label="5 of 5 correct in a row">${ICON.circleCheck.repeat(5)}</div>
+      <p class="muted" style="margin:0;font-size:14px">Mastery check: ${S.mCorrect} correct out of ${S.mAnswered} answers</p>
+      <div class="row">
+        <button class="btn-secondary" data-a="replay">Replay Level 1</button>
+        <button class="btn" data-a="nextLevel">Next level: Find the third card →</button>
+      </div></div>`;
+  }
+
+  h += `</main>`;
+
+  /* Exit dialog */
+  if (S.exit) {
+    h += `<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <h2 id="exit-title">Leave this level?</h2>
+      <p>Your progress in Level 1 will not be saved. You will start from the rule screen next time.</p>
+      <div class="actions"><button class="keep" data-a="closeExit">Keep playing</button><button class="leave" data-a="confirmExit">Leave level</button></div>
+    </div></div>`;
+  }
+
+  document.getElementById('app').innerHTML = h;
+}
+
+/* One click handler for every button: data-a = action name */
+document.getElementById('app').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'answer') actions.answer(b.dataset.v);
+  else if (a === 'pick') actions.pick(b.dataset.k, b.dataset.v);
+  else actions[a]();
+});
+
+render();
+</script>
+</body>
+</html>
